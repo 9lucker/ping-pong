@@ -1,4 +1,5 @@
 import pygame
+from random import randint
 
 pygame.init()
 
@@ -20,6 +21,8 @@ PURPLE = (128, 0, 128)
 clock = pygame.time.Clock()
 speed_x = 3
 speed_y = 3
+total_lose_1 = 0
+total_lose_2 = 0
 
 class Area():
     def __init__(self,  x, y, width, height, color=None):
@@ -56,12 +59,17 @@ class Label(Area):
     def draw(self):
         mw.blit(self.image, (self.rect.x, self.rect.y))
 
-    
+class Ball(Picture):
+    def collide_circle(self, rect):
+        point = pygame.Vector2(self.rect.center)
+        x = max(rect.left, min(rect.right, point.x))
+        y = max(rect.top, min(rect.bottom, point.y))
+        return point.distance_to((x, y)) <= self.rect.width/2
 
 platform_x = 200
 platform_y = 400
 
-ball = Picture('2.png', 160, 200, 50, 50)
+ball = Ball('2.png', 350, 250, 50, 50)
 platform = Picture('3.png', 100, 250, 30, 100)
 platform2 = Picture('3.png', 600, 250, 30, 100)
 
@@ -75,6 +83,8 @@ for j in range(3):
 
 move_right = False
 move_left = False
+move_right2 = False
+move_left2 = False
 
 game_over = False
 
@@ -92,60 +102,73 @@ while not game_over:
             game_over = True
 
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_RIGHT:
+            if event.key == pygame.K_DOWN:
                 move_right = True
-            if event.key == pygame.K_LEFT:
+            if event.key == pygame.K_UP:
                 move_left = True
+            if event.key == pygame.K_s:
+                move_right2 = True
+            if event.key == pygame.K_w:
+                move_left2 = True
 
         elif event.type == pygame.KEYUP:
-            if event.key == pygame.K_RIGHT:
+            if event.key == pygame.K_DOWN:
                 move_right = False
-            if event.key == pygame.K_LEFT:
+            if event.key == pygame.K_UP:
                 move_left = False
+            if event.key == pygame.K_s:
+                move_right2 = False
+            if event.key == pygame.K_w:
+                move_left2 = False
 
-    if move_right:
-        platform.rect.x += 3
-    if move_left:
-        platform.rect.x -= 3
+    if move_right and platform.rect.y < 400:
+        platform.rect.y += 3
+    if move_left and platform.rect.y > 0:
+        platform.rect.y -= 3
+
+    if move_right2 and platform2.rect.y < 400:
+        platform2.rect.y += 3
+    if move_left2 and platform2.rect.y > 0:
+        platform2.rect.y -= 3
 
     ball.rect.x += speed_x
     ball.rect.y += speed_y
     
-    if ball.colliderect(platform.rect):
+    if ball.collide_circle(platform.rect):
+        speed_x = 3
+    if ball.collide_circle(platform2.rect):
+        speed_x = -3
+    
+    if ball.rect.y < 0 or ball.rect.y > 450:
         speed_y *= -1
-    
-    if ball.rect.y < 1:
-        speed_y *= -1
-    
-    if ball.rect.x > 450 or ball.rect.x < 0:
-        speed_x *= -1
-    
-    if ball.rect.y > (platform.rect.y + 20):
-        time_text = Label(150, 200, 50, 50, back)
-        time_text.set_text('YOU LOSE', 65, RED)
-        time_text.draw()
-        game_over = True
 
+
+    if ball.rect.x < (platform.rect.x - 200):
+        total_lose_1 += 1
+
+    if ball.rect.x > (platform2.rect.x + 200):
+        total_lose_2 += 1
+
+    win1 = Label(50, 5, 70, 25, BLACK)
+    win1.set_text(str(total_lose_2), 50)
+    win1.draw()
+
+    win2 = Label(600, 5, 70, 25, BLACK)
+    win2.set_text(str(total_lose_1), 50)
+    win2.draw()
+
+    
+    if ball.rect.x < (platform.rect.x - 200) or ball.rect.x > (platform2.rect.x + 200):
+        speed_random_x = randint(1, 2)
+        speed_random_y = randint(1, 2)
+        if speed_random_x == 1:
+            speed_x *= -1
+        if speed_random_y == 1:
+            speed_y *= -1
+        ball.rect.x = 350
+        ball.rect.y = 250
 
 
         
     pygame.display.update()
     clock.tick(40)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
